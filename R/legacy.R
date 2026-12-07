@@ -25,6 +25,7 @@
 #'  \item{13 = reg_1d_l2() by Xu (2017).}
 #'  \item{14 = jbkpava() by de Leeuw}{ (2017).}
 #'  \item{15 = isoreg_dp() by Hocking}{ (2026).}
+#'  \item{17 = sffdr_pava() by Bass}{ (2026).}
 #' }
 #'
 #' @details Error checking on \code{w} or \code{x} is not present.
@@ -48,7 +49,7 @@
 #' @useDynLib monotone legacyC
 legacy <- function( x, w = rep( 1, length( x ) ), number = 0 )
 {
-  if ( number < 0 || number > 14 ) number <- 0
+  if ( number < 0 || number > 17 ) number <- 0
   n <- length( x )
   if ( number == 0 ) return( .C( "fake", n = as.integer(n), x = as.double(x), w = as.double(w), PACKAGE = "monotone" )$x )
   else if ( number ==  1 ) return( .C( "fitm", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
@@ -65,6 +66,7 @@ legacy <- function( x, w = rep( 1, length( x ) ), number = 0 )
   else if ( number == 12 ) return( .C( "md_pava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
   else if ( number == 13 ) return( .C( "reg_1d_l2", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
   else if ( number == 14 ) return( .C( "jbkpava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
-  else if ( number == 15 ) return( .C( "isoreg_dp", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
-  else if ( number == 16 ) return( .C( "intcox_pava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
+  else if ( number == 15 ) return( .C( "isoreg_dp_weights", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone.iterations" )$x )
+  else if ( number == 16 ) return( .C( "intcox_pava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone.iterations" )$x )
+  else if ( number == 17 ) return( .C( "sffdr_pava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone.iterations" )$x )
 }
