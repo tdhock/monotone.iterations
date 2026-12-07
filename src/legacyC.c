@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <math.h>
+#include <R_ext/Error.h>
 
 void fake( int* n, double* x, double* w ) 
 // author(s): F.M.T.A. Busing
@@ -742,4 +743,96 @@ void intcox_pava( int *n, double *x, double *w )
   free(ghat);
 }									
 
+// Inputs must be sorted by (group, pvalue)
+static void check_sorted(int n, const double *pvalue, const double *density, const int *group) {
+  for (int i = 1; i < n; ++i) {
+    if (group[i] == group[i - 1] && pvalue[i] < pvalue[i - 1]) {
+      error("Data must be sorted by (group, pvalue).");
+    }
+  }
+}
 
+
+// Fast Conditional PAVA (Decreasing)
+//
+// pvalue  : p-values, must be sorted ascendingly within each group.
+// density : initial density estimates (e.g., from locfit).
+// group   : surrogate bin/stratum for each observation.
+// out     : smoothed, monotonically non-increasing densities.
+static void monoSmooth_pava(int n, const double *pvalue, const double *density, const int *group, double *out) {
+  check_sorted(n, pvalue, density, group);
+
+  for (int i = 0; i < n; ++i) out[i] = density[i];
+  if (n <= 1) return;
+
+  double *val = (double *) calloc(n, sizeof(double));
+  int *weight = (int *) calloc(n, sizeof(int));
+
+  int current_group = group[0];
+  int top = -1;
+  int start_idx = 0;
+
+  for (int i = 0; i <= n; ++i) {
+    bool group_change = (i == n || group[i] != current_group);
+
+    if (i < n && !group_change) {
+      // Add new element to the working stack
+      top++;
+      val[top] = density[i];
+      weight[top] = 1;
+
+      // PAVA Logic: Enforce decreasing constraint
+      // If the previous value is LESS than the current value, pool them.
+      while (top > 0 && val[top - 1] < val[top]) {
+        double new_val = (val[top - 1] * weight[top - 1] + val[top] * weight[top]) / (double)(weight[top - 1] + weight[top]);
+        weight[top - 1] += weight[top];
+        val[top - 1] = new_val;
+        top--; // Shrink the stack as blocks are merged
+      }
+    } else {
+      // Group boundary reached: unpack the pooled blocks into output array
+      int write_idx = start_idx;
+      for (int b = 0; b <= top; ++b) {
+        for (int w = 0; w < weight[b]; ++w) {
+          out[write_idx++] = val[b];
+        }
+      }
+
+      // Reset tracker for the next surrogate bin
+      if (i < n) {
+        current_group = group[i];
+        start_idx = i;
+        top = 0;
+        val[top] = density[i];
+        weight[top] = 1;
+      }
+    }
+  }
+  free(val);
+  free(weight);
+}
+
+void sffdr_pava( int *n, double *x, double *w )
+// author(s): Andrew J. Bass
+// origin   : CRAN sffdr package, monoSmooth_pava()
+// language : C++
+// note     : same call as the R wrapper
+//            -sffdr::monoSmooth_pava( seq_len( n ) / n, -x, rep( 1L, n ) );
+//            as in the original, w is not used (unit weights).
+{
+  double *pvalue = ( double* ) calloc( *n, sizeof( double ) );
+  double *density = ( double* ) calloc( *n, sizeof( double ) );
+  int *group = ( int* ) calloc( *n, sizeof( int ) );
+  double *out = ( double* ) calloc( *n, sizeof( double ) );
+  for ( int i = 0; i < *n; i++ ) {
+    pvalue[i] = ( double )( i + 1 ) / *n;
+    density[i] = -x[i];
+    group[i] = 1;
+  }
+  monoSmooth_pava( *n, pvalue, density, group, out );
+  for ( int i = 0; i < *n; i++ ) x[i] = -out[i];
+  free( pvalue );
+  free( density );
+  free( group );
+  free( out );
+} // sffdr_pava
