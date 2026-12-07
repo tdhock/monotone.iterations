@@ -44,3 +44,17 @@ test_that("correct mean output for C funs", {
     expect_true(any(L$iterations > 0))
   }
 })
+
+test_that("correct mean output", {
+  x <- c(1:4, 2)
+  legacy_numbers <- c(
+    isoreg_dp_weights = 15,
+    intcox_pava = 16,
+    sffdr_pava = 17
+  )
+  for (legacy_name in names(legacy_numbers)) {
+    computed <- legacy(x, number = legacy_numbers[[legacy_name]])
+    expected <- c(1, 2, 3, 3, 3)
+    expect_identical(computed, expected, info = legacy_name)
+  }
+})
