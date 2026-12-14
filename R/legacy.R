@@ -25,6 +25,7 @@
 #'  \item{13 = reg_1d_l2() by Xu (2017).}
 #'  \item{14 = jbkpava() by de Leeuw}{ (2017).}
 #'  \item{15 = isoreg_dp() by Hocking}{ (2026).}
+#'  \item{17 = sffdr_pava() by Bass}{ (2026).}
 #' }
 #'
 #' @details Error checking on \code{w} or \code{x} is not present.
@@ -67,4 +68,5 @@ legacy <- function( x, w = rep( 1, length( x ) ), number = 0 )
   else if ( number == 14 ) return( .C( "jbkpava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
   else if ( number == 15 ) return( .C( "isoreg_dp", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
   else if ( number == 16 ) return( .C( "intcox_pava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
+  else if ( number == 17 ) return( .C( "sffdr_pava", n = as.integer( n ), x = as.double( x ), w = as.double( w ), PACKAGE = "monotone" )$x )
 }

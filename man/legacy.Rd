@@ -38,6 +38,7 @@ Legacy implementations by number, function, author, and year:
  \item{12 = md_pava() by Danish}{ (2016).}
  \item{13 = reg_1d_l2() by Xu (2017).}
  \item{14 = jbkpava() by de Leeuw}{ (2017).}
+ \item{17 = sffdr_pava() by Bass}{ (2026).}
 }
 
 Error checking on \code{w} or \code{x} is not present.
