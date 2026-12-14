@@ -1,3 +1,4 @@
+//from Busing 2022 Table 2 caption: forward checks = none (0-up), single (1-up), or multiple (k-up); backward checks = none (0-down) or multiple (k-down)
 
 #include <stdlib.h>
 #include <stdbool.h>
@@ -510,13 +511,13 @@ void inplace_pava_iterations( int* n, double* x, double* w, int *iterations_vec 
     size_t k = target[i] + 1;
     if ( k == *n ) break;
     if ( x[i] < x[k] ) {
-      i = k;
+      i = k; // is this a check??
       continue;
     }
     double sum_wx = w[i] * x[i];
     double sum_w = w[i];
     while ( true ) {
-      iterations_vec[i]++;	
+      iterations_vec[i]++; // multiple forward checks (k-up)? but Table 2 is not consistent: it says 1 forward check, k backward checks, was that a mistake?
       double prev_x = x[k];
       sum_wx += w[k] * x[k];
       sum_w += w[k];
@@ -713,7 +714,7 @@ void isoreg_dp_weights_iterations ( int *n, double *x, double *w, int *iteration
       numerator += w[last_cluster] * x[last_cluster];
       denominator += w[last_cluster];
       mean = numerator/denominator;
-      iterations_vec[i]++;
+      iterations_vec[i]++; // backward check
       last_cluster--;
     }
     last_cluster++;
@@ -731,18 +732,9 @@ void isoreg_dp_weights_iterations ( int *n, double *x, double *w, int *iteration
 }
 
 void monotoneC_iterations( int *n, double* x, double* w, int *iterations_vec )
-// Function monotone(),
-// performs simple linear ordered monotone regression
-// Copyright (C) 2020 Frank M.T.A. Busing (e-mail: busing at fsw dot leidenuniv dot nl)
-// This function is free software:
-// you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License
-// as published by the Free Software Foundation.
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY;
-// without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-// You should have received a copy of the GNU General Public License along with this function.
-// If not, see <https://www.gnu.org/licenses/>.
+// author(s): Frank M.T.A. Busing (e-mail: busing at fsw dot leidenuniv dot nl), 2020
+// origin   : CRAN pkg monotone
+// language : C
 {
   double* rx = &x[-1];
   double* rw = &w[-1];
@@ -764,15 +756,15 @@ void monotoneC_iterations( int *n, double* x, double* w, int *iterations_vec )
       double sb = wbm1 * xbm1 + wb * xb;
       wb += wbm1;
       xb = sb / wb;
-      while ( i < *n && xb >= rx[i + 1] ) {
-        riter[i]++;
+      while ( i < *n && xb >= rx[i + 1] ) {//repair up violations
+        riter[i]++; // multiple forward checks (k-up)
         i++;
         sb += rw[i] * rx[i];
         wb += rw[i];
         xb = sb / wb;
       }
-      while ( b > 1 && rx[b - 1] > xb ) {
-        riter[i]++;
+      while ( b > 1 && rx[b - 1] > xb ) {//repair down violations
+        riter[i]++; // multiple backward checks (k-down)
         b--;
         sb += rw[b] * rx[b];
         wb += rw[b];
