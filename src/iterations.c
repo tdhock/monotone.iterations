@@ -43,7 +43,7 @@ void fitm_iterations( int* n, double* x, double* w, int *iterations_vec )
           double davd = dhat[mad] / wtd;
           if ( davd - dav < 0.0 ) nsatis = nsatis + 1;
           else {
-            iterations_vec[mb]++;
+            iterations_vec[mb]++; // multiple backward checks (k-down)
             int knew = k + kd;
             lblock[mad] = knew;
             lblock[mb] = knew;
@@ -65,7 +65,7 @@ void fitm_iterations( int* n, double* x, double* w, int *iterations_vec )
           double davu = dhat[mau] / wtu;
           if ( dav - davu < 0.0 ) nsatis = nsatis + 1;
           else {
-            iterations_vec[mbu]++;
+            iterations_vec[mbu]++; // multiple forward checks (k-up)
             int knew = k + ku;
             lblock[ma] = knew;
             lblock[mbu] = knew;
@@ -371,7 +371,7 @@ void isotonic_iterations( int* n, double* x, double* w, int *iterations_vec )
       size_t j = i;
       while ( x[j] >= x[j + 1] && j < *n ) j = j + 1;
       if ( i < j ) {
-        iterations_vec[i]++;
+        iterations_vec[i]++; // multiple forward checks (k-up)
         long double mn = 0.0L;
         for ( size_t k = i; k <= j; k++ ) mn += x[k];
         mn /= ( long double ) ( j - i + 1 );
@@ -405,7 +405,7 @@ void isomean_iterations( int *n, double* x, double* w, int *iterations_vec )
     gew[c] = w[j];
     ghat[c] = x[j];
     while ( ghat[c - 1] >= ghat[c] ) {
-      iterations_vec[j]++;    
+      iterations_vec[j]++; // multiple backward checks (k-down)
       long double neu = gew[c] + gew[c - 1];
       ghat[c - 1] = ghat[c - 1] + ( gew[c] / neu ) * ( ghat[c] - ghat[c - 1] );
       gew[c - 1] = neu;
@@ -450,7 +450,7 @@ void pooled_pava_iterations( int *n, double* x, double* w, int *iterations_vec )
     xdash[j] = x[i];
     wdash[j] = w[i];
     while ( j > 1 && xdash[j] < xdash[j - 1] ) {
-      iterations_vec[i]++;    
+      iterations_vec[i]++; // multiple backward checks (k-down)
       xdash[j - 1] = ( wdash[j] * xdash[j] + wdash[j - 1] * xdash[j - 1] ) / ( wdash[j] + wdash[j - 1] );
       wdash[j - 1] = wdash[j] + wdash[j - 1];
       j = j - 1;
@@ -483,7 +483,7 @@ void linear_pava_iterations( int* n, double* x, double* w, int *iterations_vec )
         long double numerator = 0.0L;
         long double denominator = 0.0L;
         for ( size_t j = i; j <= k; j++ ) {
-          iterations_vec[i]++;
+          iterations_vec[i]++; // multiple forward checks (k-up)
           numerator += x[j] * w[j];
           denominator += w[j];
         }
@@ -511,13 +511,13 @@ void inplace_pava_iterations( int* n, double* x, double* w, int *iterations_vec 
     size_t k = target[i] + 1;
     if ( k == *n ) break;
     if ( x[i] < x[k] ) {
-      i = k; // is this a check??
+      i = k;
       continue;
     }
     double sum_wx = w[i] * x[i];
     double sum_w = w[i];
     while ( true ) {
-      iterations_vec[i]++; // multiple forward checks (k-up)? but Table 2 is not consistent: it says 1 forward check, k backward checks, was that a mistake?
+      iterations_vec[i]++; // multiple forward checks (k-up)
       double prev_x = x[k];
       sum_wx += w[k] * x[k];
       sum_w += w[k];
@@ -557,7 +557,7 @@ void md_pava_iterations( int* n, double* x, double* w, int *iterations_vec )
     nag[j] = 1;
     iterations_vec[i] = 0;
     while ( ( j > 0 ) && ( val[j] < val[j - 1] ) ) {
-      iterations_vec[i]++;
+      iterations_vec[i]++; // multiple backward checks (k-down)
       val[j - 1] = ( nag[j] * val[j] + nag[j - 1] * val[j - 1] ) / ( nag[j] + nag[j - 1] );
       nag[j - 1] += nag[j];
       j--;
@@ -592,7 +592,7 @@ void reg_1d_l2_iterations( int *n, double* x, double* w, int *iterations_vec )
   for ( size_t j = 1; j < *n; ++j ) {
     bool flag = false;
     while ( mean_vec[j] <= mean_vec[vec_back] ) {
-      iterations_vec[j]++;
+      iterations_vec[j]++; // multiple backward checks (k-down)
       left_vec[j] = left_vec[vec_back];
       sumwy_vec[j] = sumwy_vec[j] + sumwy_vec[vec_back];
       sumw_vec[j] = sumw_vec[j] + sumw_vec[vec_back];
@@ -651,7 +651,7 @@ void jbkpava_iterations ( int *n, double *x, double *w, int *iterations_vec )
     if ( next == *n ) upsatisfied = true;
     else if ( blocks[next].value > blocks[active].value ) upsatisfied = true;
     if ( !upsatisfied ) {
-      iterations_vec[active]++;
+      iterations_vec[active]++; // multiple forward checks (k-up)
       double ww = blocks[active].weight + blocks[next].weight;
       int nextnext = blocks[next].next;
       double wxactive = blocks[active].weight * blocks[active].value;
@@ -668,7 +668,7 @@ void jbkpava_iterations ( int *n, double *x, double *w, int *iterations_vec )
     if ( previous == -1 ) downsatisfied = true;
     else if ( blocks[previous].value < blocks[active].value ) downsatisfied = true;
     if ( !downsatisfied ) {
-      iterations_vec[active]++;
+      iterations_vec[active]++; // multiple backward checks (k-down)
       double ww = blocks[active].weight + blocks[previous].weight;
       int previousprevious = blocks[previous].previous;
       double wxactive = blocks[active].weight * blocks[active].value;
@@ -714,7 +714,7 @@ void isoreg_dp_weights_iterations ( int *n, double *x, double *w, int *iteration
       numerator += w[last_cluster] * x[last_cluster];
       denominator += w[last_cluster];
       mean = numerator/denominator;
-      iterations_vec[i]++; // backward check
+      iterations_vec[i]++; // multiple backward checks (k-down)
       last_cluster--;
     }
     last_cluster++;
@@ -813,7 +813,7 @@ void intcox_pava_iterations(int *n, double *x, double *w, int *iterations_vec)
     iterations_vec[j] = 0;
     while (ci >= 1 && ghat[ci - 1] >= ghat[ci])
     {
-      iterations_vec[j]++;
+      iterations_vec[j]++; // multiple backward checks (k-down)
       nw = weight[ci - 1] + weight[ci];
       ghat[ci - 1] = ghat[ci - 1] + (weight[ci] / nw) * (ghat[ci] - ghat[ci - 1]);
       weight[ci - 1] = nw;
