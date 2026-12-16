@@ -1,3 +1,4 @@
+//from Busing 2022 Table 2 caption: forward checks = none (0-up), single (1-up), or multiple (k-up); backward checks = none (0-down) or multiple (k-down)
 
 #include <stdlib.h>
 #include <stdbool.h>
@@ -42,7 +43,7 @@ void fitm_iterations( int* n, double* x, double* w, int *iterations_vec )
           double davd = dhat[mad] / wtd;
           if ( davd - dav < 0.0 ) nsatis = nsatis + 1;
           else {
-            iterations_vec[mb]++;
+            iterations_vec[mb]++; // multiple backward checks (k-down)
             int knew = k + kd;
             lblock[mad] = knew;
             lblock[mb] = knew;
@@ -64,7 +65,7 @@ void fitm_iterations( int* n, double* x, double* w, int *iterations_vec )
           double davu = dhat[mau] / wtu;
           if ( dav - davu < 0.0 ) nsatis = nsatis + 1;
           else {
-            iterations_vec[mbu]++;
+            iterations_vec[mbu]++; // multiple forward checks (k-up)
             int knew = k + ku;
             lblock[ma] = knew;
             lblock[mbu] = knew;
@@ -370,7 +371,7 @@ void isotonic_iterations( int* n, double* x, double* w, int *iterations_vec )
       size_t j = i;
       while ( x[j] >= x[j + 1] && j < *n ) j = j + 1;
       if ( i < j ) {
-        iterations_vec[i]++;
+        iterations_vec[i]++; // multiple forward checks (k-up)
         long double mn = 0.0L;
         for ( size_t k = i; k <= j; k++ ) mn += x[k];
         mn /= ( long double ) ( j - i + 1 );
@@ -404,7 +405,7 @@ void isomean_iterations( int *n, double* x, double* w, int *iterations_vec )
     gew[c] = w[j];
     ghat[c] = x[j];
     while ( ghat[c - 1] >= ghat[c] ) {
-      iterations_vec[j]++;    
+      iterations_vec[j]++; // multiple backward checks (k-down)
       long double neu = gew[c] + gew[c - 1];
       ghat[c - 1] = ghat[c - 1] + ( gew[c] / neu ) * ( ghat[c] - ghat[c - 1] );
       gew[c - 1] = neu;
@@ -449,7 +450,7 @@ void pooled_pava_iterations( int *n, double* x, double* w, int *iterations_vec )
     xdash[j] = x[i];
     wdash[j] = w[i];
     while ( j > 1 && xdash[j] < xdash[j - 1] ) {
-      iterations_vec[i]++;    
+      iterations_vec[i]++; // multiple backward checks (k-down)
       xdash[j - 1] = ( wdash[j] * xdash[j] + wdash[j - 1] * xdash[j - 1] ) / ( wdash[j] + wdash[j - 1] );
       wdash[j - 1] = wdash[j] + wdash[j - 1];
       j = j - 1;
@@ -482,7 +483,7 @@ void linear_pava_iterations( int* n, double* x, double* w, int *iterations_vec )
         long double numerator = 0.0L;
         long double denominator = 0.0L;
         for ( size_t j = i; j <= k; j++ ) {
-          iterations_vec[i]++;
+          iterations_vec[i]++; // multiple forward checks (k-up)
           numerator += x[j] * w[j];
           denominator += w[j];
         }
@@ -516,7 +517,7 @@ void inplace_pava_iterations( int* n, double* x, double* w, int *iterations_vec 
     double sum_wx = w[i] * x[i];
     double sum_w = w[i];
     while ( true ) {
-      iterations_vec[i]++;	
+      iterations_vec[i]++; // multiple forward checks (k-up)
       double prev_x = x[k];
       sum_wx += w[k] * x[k];
       sum_w += w[k];
@@ -556,7 +557,7 @@ void md_pava_iterations( int* n, double* x, double* w, int *iterations_vec )
     nag[j] = 1;
     iterations_vec[i] = 0;
     while ( ( j > 0 ) && ( val[j] < val[j - 1] ) ) {
-      iterations_vec[i]++;
+      iterations_vec[i]++; // multiple backward checks (k-down)
       val[j - 1] = ( nag[j] * val[j] + nag[j - 1] * val[j - 1] ) / ( nag[j] + nag[j - 1] );
       nag[j - 1] += nag[j];
       j--;
@@ -591,7 +592,7 @@ void reg_1d_l2_iterations( int *n, double* x, double* w, int *iterations_vec )
   for ( size_t j = 1; j < *n; ++j ) {
     bool flag = false;
     while ( mean_vec[j] <= mean_vec[vec_back] ) {
-      iterations_vec[j]++;
+      iterations_vec[j]++; // multiple backward checks (k-down)
       left_vec[j] = left_vec[vec_back];
       sumwy_vec[j] = sumwy_vec[j] + sumwy_vec[vec_back];
       sumw_vec[j] = sumw_vec[j] + sumw_vec[vec_back];
@@ -650,7 +651,7 @@ void jbkpava_iterations ( int *n, double *x, double *w, int *iterations_vec )
     if ( next == *n ) upsatisfied = true;
     else if ( blocks[next].value > blocks[active].value ) upsatisfied = true;
     if ( !upsatisfied ) {
-      iterations_vec[active]++;
+      iterations_vec[active]++; // multiple forward checks (k-up)
       double ww = blocks[active].weight + blocks[next].weight;
       int nextnext = blocks[next].next;
       double wxactive = blocks[active].weight * blocks[active].value;
@@ -667,7 +668,7 @@ void jbkpava_iterations ( int *n, double *x, double *w, int *iterations_vec )
     if ( previous == -1 ) downsatisfied = true;
     else if ( blocks[previous].value < blocks[active].value ) downsatisfied = true;
     if ( !downsatisfied ) {
-      iterations_vec[active]++;
+      iterations_vec[active]++; // multiple backward checks (k-down)
       double ww = blocks[active].weight + blocks[previous].weight;
       int previousprevious = blocks[previous].previous;
       double wxactive = blocks[active].weight * blocks[active].value;
@@ -713,7 +714,7 @@ void isoreg_dp_weights_iterations ( int *n, double *x, double *w, int *iteration
       numerator += w[last_cluster] * x[last_cluster];
       denominator += w[last_cluster];
       mean = numerator/denominator;
-      iterations_vec[i]++;
+      iterations_vec[i]++; // multiple backward checks (k-down)
       last_cluster--;
     }
     last_cluster++;
@@ -731,18 +732,9 @@ void isoreg_dp_weights_iterations ( int *n, double *x, double *w, int *iteration
 }
 
 void monotoneC_iterations( int *n, double* x, double* w, int *iterations_vec )
-// Function monotone(),
-// performs simple linear ordered monotone regression
-// Copyright (C) 2020 Frank M.T.A. Busing (e-mail: busing at fsw dot leidenuniv dot nl)
-// This function is free software:
-// you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License
-// as published by the Free Software Foundation.
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY;
-// without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-// You should have received a copy of the GNU General Public License along with this function.
-// If not, see <https://www.gnu.org/licenses/>.
+// author(s): Frank M.T.A. Busing (e-mail: busing at fsw dot leidenuniv dot nl), 2020
+// origin   : CRAN pkg monotone
+// language : C
 {
   double* rx = &x[-1];
   double* rw = &w[-1];
@@ -764,15 +756,15 @@ void monotoneC_iterations( int *n, double* x, double* w, int *iterations_vec )
       double sb = wbm1 * xbm1 + wb * xb;
       wb += wbm1;
       xb = sb / wb;
-      while ( i < *n && xb >= rx[i + 1] ) {
-        riter[i]++;
+      while ( i < *n && xb >= rx[i + 1] ) {//repair up violations
+        riter[i]++; // multiple forward checks (k-up)
         i++;
         sb += rw[i] * rx[i];
         wb += rw[i];
         xb = sb / wb;
       }
-      while ( b > 1 && rx[b - 1] > xb ) {
-        riter[i]++;
+      while ( b > 1 && rx[b - 1] > xb ) {//repair down violations
+        riter[i]++; // multiple backward checks (k-down)
         b--;
         sb += rw[b] * rx[b];
         wb += rw[b];
@@ -821,7 +813,7 @@ void intcox_pava_iterations(int *n, double *x, double *w, int *iterations_vec)
     iterations_vec[j] = 0;
     while (ci >= 1 && ghat[ci - 1] >= ghat[ci])
     {
-      iterations_vec[j]++;
+      iterations_vec[j]++; // multiple backward checks (k-down)
       nw = weight[ci - 1] + weight[ci];
       ghat[ci - 1] = ghat[ci - 1] + (weight[ci] / nw) * (ghat[ci] - ghat[ci - 1]);
       weight[ci - 1] = nw;
